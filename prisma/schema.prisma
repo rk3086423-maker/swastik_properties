@@ -1,0 +1,172 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  SELLER
+  BUYER
+}
+
+enum PropertyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SOLD
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
+
+enum PropertyType {
+  FLAT
+  HOUSE
+  LAND
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  phone     String?
+  password  String
+  role      UserRole @default(BUYER)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  properties   Property[]
+  enquiries    Enquiry[]
+  conversations Conversation[] @relation("ConversationParticipants")
+  messages     Message[]
+}
+
+model Property {
+  id            String         @id @default(cuid())
+  title         String
+  price         Float
+  propertyType  PropertyType   @default(FLAT)
+  bhk           Int            @default(0)
+  location      String
+  address       String
+  areaSqft      Float
+  facing        String?
+  overlooking   String?
+  propertyAge   String?
+  description   String
+  status        PropertyStatus @default(PENDING)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  sellerId  String
+  seller    User    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  images      PropertyImage[]
+  furnishing  Furnishing?
+  facilities  Facilities?
+  enquiries   Enquiry[]
+
+  @@index([status])
+  @@index([propertyType])
+  @@index([sellerId])
+}
+
+model PropertyImage {
+  id         String   @id @default(cuid())
+  imageUrl   String
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+}
+
+model Furnishing {
+  id             String   @id @default(cuid())
+  wardrobeCount  Int      @default(0)
+  waterPurifier  Boolean  @default(false)
+  fans           Int      @default(0)
+  exhaustFans    Int      @default(0)
+  lights         Int      @default(0)
+  modularKitchen Boolean  @default(false)
+  chimney        Boolean  @default(false)
+  ac             Int      @default(0)
+  beds           Int      @default(0)
+  diningTable    Boolean  @default(false)
+  geyser         Boolean  @default(false)
+  microwave      Boolean  @default(false)
+  fridge         Boolean  @default(false)
+  sofa           Boolean  @default(false)
+  stove          Boolean  @default(false)
+  tv             Boolean  @default(false)
+  washingMachine Boolean @default(false)
+
+  propertyId String   @unique
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model Facilities {
+  id              String   @id @default(cuid())
+  coveredParking  Int      @default(0)
+  openParking     Int      @default(0)
+  cornerProperty  Boolean  @default(false)
+  gatedSociety    Boolean  @default(false)
+  vastuCompliant  Boolean  @default(false)
+  powerBackup     Boolean  @default(false)
+  pipedGas        Boolean  @default(false)
+
+  propertyId String   @unique
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model Enquiry {
+  id         String         @id @default(cuid())
+  message    String
+  status     EnquiryStatus  @default(NEW)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  buyerId    String
+  buyer      User     @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([buyerId])
+  @@index([propertyId])
+  @@index([status])
+}
+
+model Conversation {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  participants User[] @relation("ConversationParticipants")
+  messages     Message[]
+
+  @@index([id])
+}
+
+model Message {
+  id            String   @id @default(cuid())
+  content       String
+  senderId      String
+  sender        User     @relation(fields: [senderId], references: [id])
+  conversationId String
+  conversation  Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+
+  @@index([conversationId])
+  @@index([senderId])
+}
